@@ -8,10 +8,7 @@ from datetime import datetime, timezone
 
 WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL")
 
-# Official Genshin Impact redemption code page
 SOURCE_URL = "https://genshin.hoyoverse.com/en/gift"
-
-# Store previously discovered codes to prevent duplicate alerts
 DATA_FILE = "known_codes.json"
 
 
@@ -34,25 +31,22 @@ def fetch_page(url):
         headers={"User-Agent": "Mozilla/5.0 GenshinCodeDiscovery/1.0"}
     )
 
-        try:
+    try:
         with urllib.request.urlopen(request, timeout=20) as response:
-            print(f"Discord response: {response.status}")
+            return response.read().decode("utf-8", errors="replace")
     except urllib.error.HTTPError as error:
-        details = error.read().decode("utf-8", errors="replace")
-        print(f"Discord rejected the webhook: HTTP {error.code}")
-        print(f"Discord response details: {details}")
+        print(f"Source page error: HTTP {error.code}")
         raise
+
 
 def discover_codes():
     print("Checking the source page...")
     html = fetch_page(SOURCE_URL)
 
-    # Find code-like strings. These are candidates, not verified rewards.
     candidates = set(
         re.findall(r"\b[A-Z0-9]{8,16}\b", html.upper())
     )
 
-    # Exclude common non-code strings and obvious false positives.
     excluded = {"GENSHINIMPACT", "HOYOVERSE", "REDEMPTION"}
     return candidates - excluded
 
@@ -65,8 +59,7 @@ def send_discord_alert(code):
         "content": (
             "🎁 **New Genshin code candidate discovered!**\n"
             f"```{code}```\n"
-            "⚠️ This candidate is not verified yet. "
-            "Check the official redemption page before using it.\n"
+            "⚠️ This candidate is not verified yet.\n"
             f"Source: {SOURCE_URL}"
         )
     }
@@ -79,8 +72,14 @@ def send_discord_alert(code):
         method="POST"
     )
 
-    with urllib.request.urlopen(request, timeout=20) as response:
-        print(f"Discord response: {response.status}")
+    try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            print(f"Discord response: {response.status}")
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        print(f"Discord rejected the webhook: HTTP {error.code}")
+        print(f"Discord response details: {details}")
+        raise
 
 
 def main():
