@@ -28,7 +28,9 @@ def save_known_codes(codes):
 def fetch_page(url):
     request = urllib.request.Request(
         url,
-        headers={"User-Agent": "Mozilla/5.0 GenshinCodeDiscovery/1.0"}
+        headers={
+            "User-Agent": "Mozilla/5.0 GenshinCodeDiscovery/1.0"
+        }
     )
 
     try:
@@ -65,20 +67,29 @@ def send_discord_alert(code):
     }
 
     data = json.dumps(message).encode("utf-8")
+
     request = urllib.request.Request(
         WEBHOOK_URL,
         data=data,
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            "User-Agent": "GenshinCodeDiscovery/1.0"
+        },
         method="POST"
     )
 
     try:
         with urllib.request.urlopen(request, timeout=20) as response:
             print(f"Discord response: {response.status}")
+
     except urllib.error.HTTPError as error:
         details = error.read().decode("utf-8", errors="replace")
         print(f"Discord rejected the webhook: HTTP {error.code}")
         print(f"Discord response details: {details}")
+        raise
+
+    except urllib.error.URLError as error:
+        print(f"Connection error: {error}")
         raise
 
 
@@ -97,11 +108,13 @@ def main():
 
     for code in sorted(new_codes):
         print("New candidate:", code)
+
         send_discord_alert(code)
         known_codes.add(code)
 
     save_known_codes(known_codes)
-    print("Finished.")
+
+    print("Finished successfully.")
 
 
 if __name__ == "__main__":
