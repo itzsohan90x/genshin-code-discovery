@@ -34,9 +34,14 @@ def fetch_page(url):
         headers={"User-Agent": "Mozilla/5.0 GenshinCodeDiscovery/1.0"}
     )
 
-    with urllib.request.urlopen(request, timeout=20) as response:
-        return response.read().decode("utf-8", errors="replace")
-
+        try:
+        with urllib.request.urlopen(request, timeout=20) as response:
+            print(f"Discord response: {response.status}")
+    except urllib.error.HTTPError as error:
+        details = error.read().decode("utf-8", errors="replace")
+        print(f"Discord rejected the webhook: HTTP {error.code}")
+        print(f"Discord response details: {details}")
+        raise
 
 def discover_codes():
     print("Checking the source page...")
